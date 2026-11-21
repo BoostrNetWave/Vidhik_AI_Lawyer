@@ -17,7 +17,6 @@ import {
     Percent,
     Video,
     Download,
-    Sparkles,
     Send,
     Check,
     ChevronRight,
@@ -562,7 +561,7 @@ export default function CasesPage() {
                                                         ? 'bg-amber-100 text-amber-700' 
                                                         : 'bg-primary text-white shadow-xs'
                                                 }`}>
-                                                    {isNonLegal ? <AlertCircle className="w-4 h-4 text-amber-700" /> : <Sparkles className="w-4 h-4" />}
+                                                    {isNonLegal ? <AlertCircle className="w-4 h-4 text-amber-700" /> : <FileText className="w-4 h-4" />}
                                                 </div>
                                                 <div>
                                                     <h4 className={`font-extrabold text-sm ${isNonLegal ? 'text-amber-950' : 'text-slate-900'}`}>
@@ -581,7 +580,7 @@ export default function CasesPage() {
                                                     className="px-3 py-1.5 rounded-xl border border-slate-200 hover:border-primary/40 bg-white text-slate-700 hover:text-primary text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs disabled:opacity-50"
                                                     title="Re-run AI Document Analysis"
                                                 >
-                                                    <Sparkles className={`w-3.5 h-3.5 ${isReanalyzing ? 'animate-spin text-primary' : ''}`} />
+                                                    <Clock className={`w-3.5 h-3.5 ${isReanalyzing ? 'animate-spin text-primary' : ''}`} />
                                                     <span>{isReanalyzing ? 'Analyzing...' : 'Re-analyze with AI'}</span>
                                                 </button>
                                                 {selectedCase.aiRecommendedSpecialization && (

@@ -4,7 +4,7 @@ import {
     Video, Mic, MicOff, VideoOff, ScreenShare, PhoneOff, 
     FileText, ArrowLeft, Download, ShieldCheck, Clock, 
     Lock, RefreshCcw, Upload, File, User, Eye, ExternalLink, X,
-    PanelRightClose, PanelRightOpen, Shield, Sparkles, CheckCircle2, AlertCircle, Wifi
+    PanelRightClose, PanelRightOpen, Shield, CheckCircle2, AlertCircle, Wifi
 } from 'lucide-react';
 import { consultationService, IConsultation } from '../services/consultationService';
 import { useToast } from '../context/ToastContext';
