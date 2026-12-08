@@ -140,6 +140,8 @@ jobs:
              (grep -q '^SMTP_HOST=' .env && sed -i 's|^SMTP_HOST=.*|SMTP_HOST=smtp.gmail.com|' .env || echo 'SMTP_HOST=smtp.gmail.com' >> .env) && \
              (grep -q '^SMTP_PORT=' .env && sed -i 's|^SMTP_PORT=.*|SMTP_PORT=465|' .env || echo 'SMTP_PORT=465' >> .env) && \
              (grep -q '^SMTP_SECURE=' .env && sed -i 's|^SMTP_SECURE=.*|SMTP_SECURE=true|' .env || echo 'SMTP_SECURE=true' >> .env) && \
+             (grep -q '^RAZORPAY_KEY_ID=' .env && sed -i 's|^RAZORPAY_KEY_ID=.*|RAZORPAY_KEY_ID=rzp_live_TgCEUlVBTCIKzS|' .env || echo 'RAZORPAY_KEY_ID=rzp_live_TgCEUlVBTCIKzS' >> .env) && \
+             (grep -q '^RAZORPAY_KEY_SECRET=' .env && sed -i 's|^RAZORPAY_KEY_SECRET=.*|RAZORPAY_KEY_SECRET=rGrn0nfRqbrr2RHN677sXR1u|' .env || echo 'RAZORPAY_KEY_SECRET=rGrn0nfRqbrr2RHN677sXR1u' >> .env) && \
              if pm2 describe vidhik-lawyer-backend > /dev/null 2>&1; then \
                pm2 restart vidhik-lawyer-backend --update-env; \
              else \
