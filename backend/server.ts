@@ -202,6 +202,49 @@ registerRoute('/consultations', consultationRoutes);
 registerRoute('/website-content', websiteContentRoutes);
 registerRoute('/notifications', notificationRoutes);
 
+// Shared Feature Access Control (reads central SystemConfig collection)
+app.get(['/api/features', '/features', '/lawyer/api/features'], async (_req: Request, res: Response) => {
+    const defaults = {
+        user: {
+            document_generator: true,
+            document_review: true,
+            my_documents: true,
+            digital_signature: true,
+            legal_research: true,
+            lawyer_directory: true,
+            case_management: true,
+            live_consultations: true,
+            billing_plans: true,
+            support_tickets: true,
+        },
+        lawyer: {
+            bookings: true,
+            live_consultations: true,
+            case_management: true,
+            subscription: true,
+            payments: true,
+            blog_posts: true,
+            support: true,
+            website_content: true,
+        }
+    };
+    try {
+        const db = mongoose.connection.db;
+        const doc = db ? await db.collection('systemconfigs').findOne({ key: 'FEATURE_ACCESS_CONTROL' }) : null;
+        const saved = (doc?.value && typeof doc.value === 'object') ? doc.value : {};
+        res.json({
+            success: true,
+            data: {
+                user: { ...defaults.user, ...(saved.user || {}) },
+                lawyer: { ...defaults.lawyer, ...(saved.lawyer || {}) }
+            }
+        });
+    } catch (err) {
+        console.error('Error reading feature flags:', err);
+        res.json({ success: true, data: defaults });
+    }
+});
+
 // Database connection & Server start
 const startServer = async () => {
     try {

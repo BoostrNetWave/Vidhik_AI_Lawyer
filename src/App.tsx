@@ -4,14 +4,31 @@ import Sidebar from "./Components/Sidebar";
 import NotificationBell from "./Components/NotificationBell";
 import { Menu, X, User, LogOut, Bell, Settings } from "lucide-react";
 import { useAuth } from "./context/AuthContext";
+import { FeatureAccessProvider, useFeatureAccess, LawyerFeatureKey } from "./context/FeatureAccessContext";
+import { ShieldAlert } from "lucide-react";
 import { Button } from "./Components/ui/button";
 import { Card, CardContent } from "./Components/ui/card";
 
-function App() {
+const ROUTE_FEATURE_MAP: Array<{ prefix: string; key: LawyerFeatureKey }> = [
+  { prefix: '/bookings', key: 'bookings' },
+  { prefix: '/consultations', key: 'live_consultations' },
+  { prefix: '/cases', key: 'case_management' },
+  { prefix: '/subscription', key: 'subscription' },
+  { prefix: '/payments', key: 'payments' },
+  { prefix: '/blog-posts', key: 'blog_posts' },
+  { prefix: '/support', key: 'support' },
+  { prefix: '/website-content', key: 'website_content' },
+];
+
+function AppShell() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const { isLawyerFeatureEnabled, loading: featuresLoading } = useFeatureAccess();
+
+  const matchedRule = ROUTE_FEATURE_MAP.find(r => location.pathname.startsWith(r.prefix));
+  const isRouteBlocked = Boolean(matchedRule && !featuresLoading && !isLawyerFeatureEnabled(matchedRule.key));
 
   // Close sidebar on route change (mobile)
   React.useEffect(() => {
@@ -79,9 +96,32 @@ function App() {
 
       {/* Main content area */}
       <main className="flex-1 w-full md:w-auto p-4 md:p-6 pt-20 md:pt-6 overflow-x-hidden">
-        <Outlet />
+        {isRouteBlocked ? (
+          <div className="min-h-[70vh] flex items-center justify-center">
+            <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 shadow-lg p-8 text-center space-y-4">
+              <div className="mx-auto w-12 h-12 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
+                <ShieldAlert className="h-6 w-6" />
+              </div>
+              <h2 className="text-xl font-bold text-slate-900">Feature Currently Unavailable</h2>
+              <p className="text-sm text-slate-600">
+                This feature has been temporarily disabled by the platform administrator.
+              </p>
+              <Button onClick={() => navigate('/')}>Back to Dashboard</Button>
+            </div>
+          </div>
+        ) : (
+          <Outlet />
+        )}
       </main>
     </div>
+  );
+}
+
+function App() {
+  return (
+    <FeatureAccessProvider>
+      <AppShell />
+    </FeatureAccessProvider>
   );
 }
 

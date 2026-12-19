@@ -2,6 +2,7 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { Home, User, Calendar, CreditCard, FileText, LifeBuoy, Settings, LogOut, Briefcase, Zap, Video, Globe } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useFeatureAccess, LawyerFeatureKey } from '../context/FeatureAccessContext';
 
 import logo from '../assets/logo.jpeg';
 
@@ -9,23 +10,26 @@ interface NavItem {
   label: string;
   icon: React.ReactNode;
   to: string;
+  featureKey?: LawyerFeatureKey;
 }
 
 const navItems: NavItem[] = [
   { label: "Dashboard", icon: <Home size={20} />, to: "/" },
   { label: "Profile", icon: <User size={20} />, to: "/profile" },
-  { label: "Bookings", icon: <Calendar size={20} />, to: "/bookings" },
-  { label: "Live Consultations", icon: <Video size={20} />, to: "/consultations" },
-  { label: "Case Management", icon: <Briefcase size={20} />, to: "/cases" },
-  { label: "Subscription", icon: <Zap size={20} />, to: "/subscription" },
-  { label: "Payments", icon: <CreditCard size={20} />, to: "/payments" },
-  { label: "Blog Posts", icon: <FileText size={20} />, to: "/blog-posts" },
-  { label: "Support", icon: <LifeBuoy size={20} />, to: "/support" },
-  { label: "Website Content", icon: <Globe size={20} />, to: "/website-content" },
+  { label: "Bookings", icon: <Calendar size={20} />, to: "/bookings", featureKey: "bookings" },
+  { label: "Live Consultations", icon: <Video size={20} />, to: "/consultations", featureKey: "live_consultations" },
+  { label: "Case Management", icon: <Briefcase size={20} />, to: "/cases", featureKey: "case_management" },
+  { label: "Subscription", icon: <Zap size={20} />, to: "/subscription", featureKey: "subscription" },
+  { label: "Payments", icon: <CreditCard size={20} />, to: "/payments", featureKey: "payments" },
+  { label: "Blog Posts", icon: <FileText size={20} />, to: "/blog-posts", featureKey: "blog_posts" },
+  { label: "Support", icon: <LifeBuoy size={20} />, to: "/support", featureKey: "support" },
+  { label: "Website Content", icon: <Globe size={20} />, to: "/website-content", featureKey: "website_content" },
 ];
 
 function Sidebar() {
   const { user, logout } = useAuth();
+  const { isLawyerFeatureEnabled } = useFeatureAccess();
+  const visibleNavItems = navItems.filter(item => !item.featureKey || isLawyerFeatureEnabled(item.featureKey));
 
   return (
     <aside className="bg-white text-slate-600 w-full h-full flex flex-col border-r border-slate-100 shadow-sm">
@@ -35,7 +39,7 @@ function Sidebar() {
 
       <nav className="flex-1 flex flex-col gap-1 px-4 mt-4">
         <p className="px-4 text-[10px] font-extrabold text-slate-400 uppercase tracking-[0.15em] mb-3">Main Menu</p>
-        {navItems.map((item) => (
+        {visibleNavItems.map((item) => (
           <SidebarLink
             key={item.label}
             icon={item.icon}
