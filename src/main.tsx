@@ -30,6 +30,7 @@ import ConsultationRoom from "./Pages/ConsultationRoom";
 import WebsiteContentPage from "./Pages/WebsiteContentPage";
 import DocumentViewPage from "./Pages/DocumentViewPage";
 import { AuthProvider } from "./context/AuthContext";
+import { LawyerFeatureGuard } from "./context/FeatureAccessContext";
 import ProtectedRoute from "./Components/ProtectedRoute";
 
 const router = createBrowserRouter([
@@ -67,24 +68,24 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <DashboardPage /> },
       { path: "profile", element: <ProfilePage /> },
-      { path: "bookings", element: <BookingManagementPage /> },
-      { path: "payments", element: <PaymentPage /> },
-      { path: "blog-posts", element: <BlogPostsPage /> },
-      { path: "blogs/create", element: <CreateBlogPage /> },
-      { path: "blogs/view/:id", element: <ViewBlogPage /> },
-      { path: "blogs/edit/:id", element: <EditBlogPage /> },
-      { path: "support", element: <SupportPage /> },
+      { path: "bookings", element: <LawyerFeatureGuard featureKey="bookings"><BookingManagementPage /></LawyerFeatureGuard> },
+      { path: "payments", element: <LawyerFeatureGuard featureKey="payments"><PaymentPage /></LawyerFeatureGuard> },
+      { path: "blog-posts", element: <LawyerFeatureGuard featureKey="blog_posts"><BlogPostsPage /></LawyerFeatureGuard> },
+      { path: "blogs/create", element: <LawyerFeatureGuard featureKey="blog_posts"><CreateBlogPage /></LawyerFeatureGuard> },
+      { path: "blogs/view/:id", element: <LawyerFeatureGuard featureKey="blog_posts"><ViewBlogPage /></LawyerFeatureGuard> },
+      { path: "blogs/edit/:id", element: <LawyerFeatureGuard featureKey="blog_posts"><EditBlogPage /></LawyerFeatureGuard> },
+      { path: "support", element: <LawyerFeatureGuard featureKey="support"><SupportPage /></LawyerFeatureGuard> },
       { path: "settings", element: <SettingsPage /> },
-      { path: "subscription", element: <SubscriptionPage /> },
-      { path: "cases", element: <CasesPage /> },
-      { path: "cases/:id", element: <CasesPage /> },
-      { path: "cases/:id/meet", element: <ConsultationMeeting /> },
-      { path: "cases/:id/consultation", element: <ConsultationMeeting /> },
-      { path: "consultations", element: <ConsultationsPage /> },
-      { path: "consultations/:id/meet", element: <ConsultationRoom /> },
-      { path: "consultations/:id/consultation", element: <ConsultationRoom /> },
-      { path: "consultation-room/:id", element: <ConsultationRoom /> },
-      { path: "website-content", element: <WebsiteContentPage /> },
+      { path: "subscription", element: <LawyerFeatureGuard featureKey="subscription"><SubscriptionPage /></LawyerFeatureGuard> },
+      { path: "cases", element: <LawyerFeatureGuard featureKey="case_management"><CasesPage /></LawyerFeatureGuard> },
+      { path: "cases/:id", element: <LawyerFeatureGuard featureKey="case_management"><CasesPage /></LawyerFeatureGuard> },
+      { path: "cases/:id/meet", element: <LawyerFeatureGuard featureKey="case_management"><ConsultationMeeting /></LawyerFeatureGuard> },
+      { path: "cases/:id/consultation", element: <LawyerFeatureGuard featureKey="case_management"><ConsultationMeeting /></LawyerFeatureGuard> },
+      { path: "consultations", element: <LawyerFeatureGuard featureKey="live_consultations"><ConsultationsPage /></LawyerFeatureGuard> },
+      { path: "consultations/:id/meet", element: <LawyerFeatureGuard featureKey="live_consultations"><ConsultationRoom /></LawyerFeatureGuard> },
+      { path: "consultations/:id/consultation", element: <LawyerFeatureGuard featureKey="live_consultations"><ConsultationRoom /></LawyerFeatureGuard> },
+      { path: "consultation-room/:id", element: <LawyerFeatureGuard featureKey="live_consultations"><ConsultationRoom /></LawyerFeatureGuard> },
+      { path: "website-content", element: <LawyerFeatureGuard featureKey="website_content"><WebsiteContentPage /></LawyerFeatureGuard> },
       { path: "uploads/:filename", element: <DocumentViewPage /> },
       { path: "uploads/*", element: <DocumentViewPage /> },
       { path: "*", element: <Navigate to="/" replace /> },

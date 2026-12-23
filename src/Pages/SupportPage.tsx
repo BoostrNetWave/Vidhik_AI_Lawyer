@@ -126,7 +126,12 @@ export default function SupportPage() {
               </div>
               <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Support Center</h1>
             </div>
-            <p className="text-slate-500">Manage your support requests and technical inquiries.</p>
+            <p className="text-slate-500">
+              Manage your support requests and technical inquiries, or email{" "}
+              <a href="mailto:support@vidhikai.com" className="text-zinc-900 font-semibold hover:underline">
+                support@vidhikai.com
+              </a>.
+            </p>
           </div>
           <div className="flex items-center gap-3">
             <button
