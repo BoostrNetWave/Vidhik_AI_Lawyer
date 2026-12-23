@@ -1,5 +1,5 @@
 import express from 'express';
-import { register, login, verifyOTP, resendOTP } from '../controllers/authController.js';
+import { register, login, verifyOTP, resendOTP, forgotPassword, resetPassword } from '../controllers/authController.js';
 import { protect } from '../middleware/authMiddleware.js';
 import rateLimit from 'express-rate-limit';
 import User from '../models/User.js';
@@ -16,6 +16,8 @@ router.post('/register', authLimiter, register);
 router.post('/login', authLimiter, login);
 router.post('/verify-otp', authLimiter, verifyOTP);
 router.post('/resend-otp', authLimiter, resendOTP);
+router.post('/forgot-password', authLimiter, forgotPassword);
+router.post('/reset-password', authLimiter, resetPassword);
 router.get('/me', protect, async (req: any, res) => {
     try {
         const user = await User.findById(req.user.id);
@@ -38,7 +40,7 @@ router.get('/me', protect, async (req: any, res) => {
     }
 });
 
-import { getEmailConfig, verifyEmailConfiguration, sendEmail } from '../utils/emailService.js';
+import { getEmailConfig, verifyEmailConfiguration, sendEmail, getLastEmailError } from '../utils/emailService.js';
 
 router.post('/test-smtp', async (req, res) => {
     try {

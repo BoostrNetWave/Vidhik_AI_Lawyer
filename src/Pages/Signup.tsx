@@ -67,7 +67,8 @@ const Signup: React.FC = () => {
             const response = await api.post('/auth/register', { 
                 email: email.trim(), 
                 fullName: fullName.trim(), 
-                password: password.trim() 
+                password: password.trim(),
+                termsAccepted: agreeTerms
             });
             
             if (response.data) {
@@ -255,7 +256,14 @@ const Signup: React.FC = () => {
                                     className="mt-1 rounded border-slate-300 text-zinc-900 focus:ring-zinc-900 cursor-pointer"
                                 />
                                 <Label htmlFor="terms" className="text-xs font-medium text-slate-500 leading-snug cursor-pointer select-none">
-                                    I agree to the <span className="font-semibold text-zinc-900">Advocate Network Terms</span> and verify that I hold an active Bar Council enrollment.
+                                    I agree to the{" "}
+                                    <a href="https://vidhikai.com/terms-and-conditions" target="_blank" rel="noopener noreferrer" className="font-semibold text-zinc-900 hover:underline">
+                                        Terms & Conditions
+                                    </a>{" "}
+                                    and{" "}
+                                    <a href="https://vidhikai.com/privacy-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-zinc-900 hover:underline">
+                                        Privacy Policy
+                                    </a>, and verify that I hold an active Bar Council enrollment.
                                 </Label>
                             </div>
 

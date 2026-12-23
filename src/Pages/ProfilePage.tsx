@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Camera, User, CreditCard, Save, Loader2, Award, BookOpen, MapPin, Globe, Briefcase, Star, Trash2, Plus, Zap, ArrowRight } from "lucide-react";
+import { Camera, User, CreditCard, Save, Loader2, Award, BookOpen, MapPin, Globe, Briefcase, Star, Trash2, Plus, Zap, ArrowRight, ShieldCheck, FileText, Upload, CheckCircle2, AlertCircle, Clock, ExternalLink } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import api from "../lib/api";
 import { useToast } from "../context/ToastContext";
@@ -28,12 +28,25 @@ interface ProfileFields {
   experience: string;
   rating: number;
   reviews: number;
+  barCouncilNumber?: string;
+  aadharNumber?: string;
+  panNumber?: string;
+  verificationDocuments?: {
+    barCouncilCert?: string;
+    aadharCard?: string;
+    panCard?: string;
+    degreeCert?: string;
+  };
+  verificationStatus?: 'unsubmitted' | 'pending_review' | 'verified' | 'rejected';
+  verificationNotes?: string;
+  isApproved?: boolean;
 }
 
 interface PaymentFields {
   bankName: string;
   accountNumber: string;
   ifsc: string;
+  upiId: string;
 }
 
 export default function ProfilePage() {
@@ -42,7 +55,9 @@ export default function ProfilePage() {
   const { success, error } = useToast();
   const [loading, setLoading] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<"basic" | "professional" | "credentials" | "payouts" | "subscription">("basic");
+  const [activeTab, setActiveTab] = useState<"basic" | "professional" | "credentials" | "payouts" | "verification" | "subscription">("basic");
+  const [uploadingDoc, setUploadingDoc] = useState<string | null>(null);
+  const [submittingVerification, setSubmittingVerification] = useState<boolean>(false);
   const [subData, setSubData] = useState<any>(null);
   const [loadingSub, setLoadingSub] = useState<boolean>(false);
 
@@ -93,6 +108,7 @@ export default function ProfilePage() {
     bankName: "",
     accountNumber: "",
     ifsc: "",
+    upiId: "",
   });
 
   const userId = user?.userId;
@@ -201,6 +217,69 @@ export default function ProfilePage() {
     }
   };
 
+  const resolveDocUrl = (url?: string) => {
+    if (!url) return '';
+    if (url.startsWith('http')) return url;
+    const base = api.defaults.baseURL?.replace('/api', '') || '';
+    return `${base}${url}`;
+  };
+
+  const handleDocumentUpload = async (docType: 'barCouncilCert' | 'aadharCard' | 'panCard' | 'degreeCert', file: File) => {
+    if (!userId) return;
+    if (file.size > 5 * 1024 * 1024) {
+      error("File is too large. Maximum size is 5MB.");
+      return;
+    }
+    setUploadingDoc(docType);
+    try {
+      const formData = new FormData();
+      formData.append('document', file);
+      formData.append('userId', userId);
+      formData.append('docType', docType);
+      const res = await api.post('/profile/upload-document', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      setProfileFields(prev => ({
+        ...prev,
+        verificationDocuments: {
+          ...(prev.verificationDocuments || {}),
+          [docType]: res.data.url
+        }
+      }));
+      success("Document uploaded successfully!");
+    } catch (err: any) {
+      error(err.response?.data?.message || "Failed to upload document.");
+    } finally {
+      setUploadingDoc(null);
+    }
+  };
+
+  const handleSubmitVerification = async () => {
+    if (!userId) return;
+    setSubmittingVerification(true);
+    try {
+      // Save profile fields first so barCouncilNumber, aadharNumber, etc. are persisted
+      const res = await api.post('/profile/submit-verification', {
+        userId,
+        barCouncilNumber: profileFields.barCouncilNumber,
+        aadharNumber: profileFields.aadharNumber,
+        panNumber: profileFields.panNumber,
+        bankName: paymentFields.bankName,
+        accountNumber: paymentFields.accountNumber,
+        ifsc: paymentFields.ifsc,
+        upiId: paymentFields.upiId
+      });
+      if (res.data?.user) {
+        setProfileFields(prev => ({ ...prev, ...res.data.user }));
+      }
+      success(res.data?.message || "Profile submitted for manual verification!");
+    } catch (err: any) {
+      error(err.response?.data?.message || "Please complete all required KYC and bank/UPI fields.");
+    } finally {
+      setSubmittingVerification(false);
+    }
+  };
+
   const savePayment = async () => {
     setSaving(true);
     try {
@@ -289,12 +368,24 @@ export default function ProfilePage() {
                         </div>
                         <h2 className="font-bold text-slate-900 truncate">{profileFields.fullName || "Your Name"}</h2>
                         <p className="text-[10px] uppercase font-black text-slate-400 tracking-widest mt-1">{profileFields.title || "Legal Professional"}</p>
+                        <div className="mt-2.5 flex justify-center">
+                            {profileFields.isApproved ? (
+                                <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">Verified Advocate</Badge>
+                            ) : profileFields.verificationStatus === 'pending_review' ? (
+                                <Badge className="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">Pending Admin Review</Badge>
+                            ) : profileFields.verificationStatus === 'rejected' ? (
+                                <Badge className="bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">Verification Rejected</Badge>
+                            ) : (
+                                <Badge className="bg-zinc-100 text-zinc-700 border border-zinc-200 text-[10px] font-bold">KYC Required</Badge>
+                            )}
+                        </div>
                     </div>
                     <nav className="p-3">
                         <NavItem id="basic" label="Personal Details" icon={User} />
                         <NavItem id="professional" label="Expertise & Areas" icon={Briefcase} />
                         <NavItem id="credentials" label="Education & Credits" icon={Award} />
-                        <NavItem id="payouts" label="Payout Settings" icon={CreditCard} />
+                        <NavItem id="payouts" label="Bank & UPI Details" icon={CreditCard} />
+                        <NavItem id="verification" label="KYC & Verification" icon={ShieldCheck} />
                         <NavItem id="subscription" label="Chamber Plan" icon={Zap} />
                     </nav>
                 </CardContent>
@@ -554,11 +645,182 @@ export default function ProfilePage() {
                                     <Input id="ifsc" name="ifsc" value={paymentFields.ifsc} onChange={(e) => setPaymentFields({ ...paymentFields, [e.target.name]: e.target.value })} placeholder="HDFC0001234" />
                                 </div>
                             </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="upiId">Verified UPI ID (Required for Payouts & KYC)</Label>
+                                <Input id="upiId" name="upiId" value={paymentFields.upiId || ''} onChange={(e) => setPaymentFields({ ...paymentFields, [e.target.name]: e.target.value })} placeholder="e.g. advocate@okicici" />
+                            </div>
                         </div>
                     </CardContent>
                     <CardFooter className="border-t bg-slate-50/50 pt-6">
-                        <Button onClick={savePayment} disabled={saving} className="ml-auto bg-primary hover:bg-primary shadow-primary/10 shadow-lg">
-                            {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : "Verify & Update Bank Details"}
+                        <Button onClick={savePayment} disabled={saving} className="ml-auto bg-zinc-900 hover:bg-zinc-800 text-white shadow-lg">
+                            {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : "Save Bank & UPI Details"}
+                        </Button>
+                    </CardFooter>
+                </Card>
+            )}
+
+            {activeTab === "verification" && (
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                            <ShieldCheck className="w-5 h-5 text-zinc-900" />
+                            Advocate KYC & Legal Document Verification
+                        </CardTitle>
+                        <CardDescription>
+                            Your profile will only be listed to clients after manual verification of your Bar Council enrollment, Aadhaar card, and Bank/UPI details by our compliance team.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        {/* Status Banner */}
+                        {profileFields.isApproved ? (
+                            <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-3">
+                                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                                <div>
+                                    <h4 className="text-sm font-bold text-emerald-900">Profile Verified & Live</h4>
+                                    <p className="text-xs text-emerald-700 mt-1">Your legal credentials have been manually verified. Clients can now discover and book consultations with you.</p>
+                                </div>
+                            </div>
+                        ) : profileFields.verificationStatus === 'pending_review' ? (
+                            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-3">
+                                <Clock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                                <div>
+                                    <h4 className="text-sm font-bold text-amber-900">Pending Manual Compliance Review</h4>
+                                    <p className="text-xs text-amber-800 mt-1">We have received your documents and bank/UPI details. Your profile is currently hidden from users until an administrator approves it.</p>
+                                </div>
+                            </div>
+                        ) : profileFields.verificationStatus === 'rejected' ? (
+                            <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-3">
+                                <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                                <div>
+                                    <h4 className="text-sm font-bold text-rose-900">Verification Rejected — Action Required</h4>
+                                    <p className="text-xs text-rose-700 mt-1">{profileFields.verificationNotes || "Please review your uploaded documents and resubmit."}</p>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="p-4 rounded-xl bg-zinc-100 border border-zinc-200 flex items-start gap-3">
+                                <ShieldCheck className="w-5 h-5 text-zinc-700 shrink-0 mt-0.5" />
+                                <div>
+                                    <h4 className="text-sm font-bold text-zinc-900">Complete KYC to Get Listed</h4>
+                                    <p className="text-xs text-zinc-600 mt-1">Upload your Bar Council Certificate, Aadhaar Card, and Bank/UPI details below, then submit for manual approval.</p>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="barCouncilNumber">Bar Council Enrollment No. *</Label>
+                                <Input
+                                    id="barCouncilNumber"
+                                    name="barCouncilNumber"
+                                    value={profileFields.barCouncilNumber || ''}
+                                    onChange={handleProfileChange}
+                                    placeholder="e.g. D/1234/2018"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="aadharNumber">Aadhaar Number *</Label>
+                                <Input
+                                    id="aadharNumber"
+                                    name="aadharNumber"
+                                    value={profileFields.aadharNumber || ''}
+                                    onChange={handleProfileChange}
+                                    placeholder="12-digit Aadhaar Number"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="panNumber">PAN Number (Optional)</Label>
+                                <Input
+                                    id="panNumber"
+                                    name="panNumber"
+                                    value={profileFields.panNumber || ''}
+                                    onChange={handleProfileChange}
+                                    placeholder="ABCDE1234F"
+                                />
+                            </div>
+                        </div>
+
+                        <Separator />
+
+                        <div className="space-y-4">
+                            <h4 className="text-sm font-bold text-zinc-900">Legal & Identity Documents (PDF, JPG, PNG — Max 5MB)</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {[
+                                    { key: 'barCouncilCert' as const, label: 'Bar Council Certificate *', desc: 'Enrollment / Sanad certificate' },
+                                    { key: 'aadharCard' as const, label: 'Aadhaar Card *', desc: 'Front & back or e-Aadhaar PDF' },
+                                    { key: 'panCard' as const, label: 'PAN Card (Optional)', desc: 'For tax & payout verification' },
+                                    { key: 'degreeCert' as const, label: 'Law Degree / LL.B. (Optional)', desc: 'University degree certificate' }
+                                ].map((doc) => {
+                                    const currentUrl = profileFields.verificationDocuments?.[doc.key];
+                                    const isUploading = uploadingDoc === doc.key;
+                                    return (
+                                        <div key={doc.key} className="p-4 rounded-xl border border-zinc-200 bg-zinc-50/50 flex flex-col justify-between gap-3">
+                                            <div>
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="text-sm font-semibold text-zinc-900">{doc.label}</span>
+                                                    {currentUrl ? (
+                                                        <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px]">Uploaded</Badge>
+                                                    ) : (
+                                                        <Badge variant="outline" className="text-[10px] text-zinc-500">Not Uploaded</Badge>
+                                                    )}
+                                                </div>
+                                                <p className="text-xs text-zinc-500 mt-0.5">{doc.desc}</p>
+                                            </div>
+
+                                            <div className="flex items-center gap-2 pt-1">
+                                                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold cursor-pointer transition-colors">
+                                                    {isUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                                                    {isUploading ? 'Uploading...' : currentUrl ? 'Replace File' : 'Upload File'}
+                                                    <input
+                                                        type="file"
+                                                        className="hidden"
+                                                        accept=".pdf,.jpg,.jpeg,.png"
+                                                        disabled={isUploading}
+                                                        onChange={(e) => {
+                                                            const f = e.target.files?.[0];
+                                                            if (f) handleDocumentUpload(doc.key, f);
+                                                        }}
+                                                    />
+                                                </label>
+                                                {currentUrl && (
+                                                    <a
+                                                        href={resolveDocUrl(currentUrl)}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-700 hover:text-zinc-900 underline ml-auto"
+                                                    >
+                                                        <FileText className="w-3.5 h-3.5" /> View <ExternalLink className="w-3 h-3" />
+                                                    </a>
+                                                )}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        <div className="p-4 rounded-xl border border-zinc-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="text-xs text-zinc-600">
+                                <span className="font-semibold text-zinc-900 block">Bank & UPI Payout Status:</span>
+                                {paymentFields.bankName && paymentFields.accountNumber && paymentFields.ifsc && paymentFields.upiId
+                                    ? `${paymentFields.bankName} • ${paymentFields.ifsc} • UPI: ${paymentFields.upiId}`
+                                    : 'Incomplete — please fill Bank Name, Account No., IFSC, and UPI ID in the Bank & UPI Details tab.'}
+                            </div>
+                            <Button type="button" variant="outline" size="sm" onClick={() => setActiveTab('payouts')}>
+                                Edit Bank & UPI
+                            </Button>
+                        </div>
+                    </CardContent>
+                    <CardFooter className="border-t bg-slate-50/50 pt-6 flex justify-end gap-3">
+                        <Button
+                            onClick={handleSubmitVerification}
+                            disabled={submittingVerification}
+                            className="bg-zinc-900 hover:bg-zinc-800 text-white shadow-lg"
+                        >
+                            {submittingVerification ? (
+                                <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Submitting for Review...</>
+                            ) : (
+                                <><ShieldCheck className="w-4 h-4 mr-2" /> Submit Profile for Verification</>
+                            )}
                         </Button>
                     </CardFooter>
                 </Card>

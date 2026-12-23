@@ -14,6 +14,22 @@ export interface IUser extends Document {
     bankName: string;
     accountNumber: string;
     ifsc: string;
+    upiId?: string;
+    barCouncilNumber?: string;
+    aadharNumber?: string;
+    panNumber?: string;
+    verificationDocuments?: {
+        barCouncilCert?: string;
+        aadharCard?: string;
+        panCard?: string;
+        degreeCert?: string;
+    };
+    verificationStatus?: 'unsubmitted' | 'pending_review' | 'verified' | 'rejected';
+    verificationNotes?: string;
+    verifiedAt?: Date;
+    termsAccepted?: boolean;
+    resetPasswordOTP?: string;
+    resetPasswordExpires?: Date;
     // New Lawyer Specific Fields
     practiceAreas: string[];
     languages: string[];
@@ -71,6 +87,25 @@ const userSchema: Schema = new Schema({
     bankName: { type: String, default: "" },
     accountNumber: { type: String, default: "" },
     ifsc: { type: String, default: "" },
+    upiId: { type: String, default: "" },
+    // Lawyer KYC & Verification Documents
+    barCouncilNumber: { type: String, default: "" },
+    aadharNumber: { type: String, default: "" },
+    panNumber: { type: String, default: "" },
+    verificationDocuments: {
+        barCouncilCert: { type: String, default: "" },
+        aadharCard: { type: String, default: "" },
+        panCard: { type: String, default: "" },
+        degreeCert: { type: String, default: "" },
+    },
+    verificationStatus: {
+        type: String,
+        enum: ['unsubmitted', 'pending_review', 'verified', 'rejected'],
+        default: 'unsubmitted'
+    },
+    verificationNotes: { type: String, default: "" },
+    verifiedAt: { type: Date, default: null },
+    termsAccepted: { type: Boolean, default: false },
     // Lawyer Specific Details
     practiceAreas: { type: [String], default: [] },
     languages: { type: [String], default: [] },
@@ -93,6 +128,12 @@ const userSchema: Schema = new Schema({
         type: String
     },
     otpExpires: {
+        type: Date
+    },
+    resetPasswordOTP: {
+        type: String
+    },
+    resetPasswordExpires: {
         type: Date
     },
     subscription: {

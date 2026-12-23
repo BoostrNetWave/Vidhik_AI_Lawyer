@@ -21,6 +21,7 @@ import SettingsPage from "./Pages/SettingsPage";
 import Login from "./Pages/Login";
 import Signup from "./Pages/Signup";
 import VerifyOTP from "./Pages/VerifyOTP";
+import ForgotPassword from "./Pages/ForgotPassword";
 import CasesPage from "./Pages/CasesPage";
 import ConsultationMeeting from "./Pages/ConsultationMeeting";
 import SubscriptionPage from "./Pages/SubscriptionPage";
@@ -43,6 +44,10 @@ const router = createBrowserRouter([
   {
     path: "/verify-otp",
     element: <VerifyOTP />,
+  },
+  {
+    path: "/forgot-password",
+    element: <ForgotPassword />,
   },
   {
     path: "/uploads/:filename",

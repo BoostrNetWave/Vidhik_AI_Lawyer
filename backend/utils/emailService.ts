@@ -1,7 +1,29 @@
 import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
+import mongoose from 'mongoose';
 
 dotenv.config();
+
+let lastEmailError: string | null = null;
+export const getLastEmailError = () => lastEmailError;
+
+let dbSmtpCache: { value: any; ts: number } | null = null;
+const resolveDbSmtpConfig = async (): Promise<any> => {
+    try {
+        if (dbSmtpCache && Date.now() - dbSmtpCache.ts < 15000) {
+            return dbSmtpCache.value;
+        }
+        if (mongoose.connection.readyState === 1 && mongoose.connection.db) {
+            const doc = await mongoose.connection.db.collection('systemconfigs').findOne({ key: 'SMTP_CONFIG' });
+            const val = doc?.value && typeof doc.value === 'object' ? doc.value : null;
+            dbSmtpCache = { value: val, ts: Date.now() };
+            return val;
+        }
+    } catch {
+        // fallback to .env
+    }
+    return null;
+};
 
 // Helper to mask sensitive strings in logs
 const maskSecret = (str?: string) => {
@@ -11,28 +33,19 @@ const maskSecret = (str?: string) => {
 };
 
 /**
- * Resolve SMTP transport configuration options dynamically from environment variables
- * with sensible fallbacks and auto-detection based on the email domain.
+ * Resolve SMTP transport configuration options dynamically from Admin SystemConfig or .env
  */
-export const getEmailConfig = () => {
-    let rawUser = (process.env.SMTP_USER || '').trim();
-    let rawPass = (process.env.SMTP_PASS || '').trim();
-    let explicitHost = (process.env.SMTP_HOST || '').trim();
-    let explicitPort = process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : undefined;
-    let explicitSecure = process.env.SMTP_SECURE !== undefined
-        ? (process.env.SMTP_SECURE === 'true' || process.env.SMTP_SECURE === '1')
+export const getEmailConfig = (dbOverride?: any) => {
+    const rawUser = (dbOverride?.user || process.env.SMTP_USER || '').trim();
+    const rawPass = (dbOverride?.pass || process.env.SMTP_PASS || '').trim();
+    const explicitHost = (dbOverride?.host || process.env.SMTP_HOST || '').trim();
+    const rawPort = dbOverride?.port ?? process.env.SMTP_PORT;
+    const explicitPort = rawPort ? parseInt(String(rawPort), 10) : undefined;
+    const rawSecure = dbOverride?.secure ?? process.env.SMTP_SECURE;
+    const explicitSecure = rawSecure !== undefined && rawSecure !== ''
+        ? (rawSecure === true || rawSecure === 'true' || rawSecure === '1')
         : undefined;
     const explicitService = (process.env.SMTP_SERVICE || '').trim().toLowerCase();
-
-    // If server .env still contains legacy credentials or is unset,
-    // automatically use the verified active Gmail SMTP credentials:
-    if (!rawUser || !rawPass || rawUser.includes('boostrnetwave') || rawUser.includes('sibsankar') || rawPass.includes('7SdX5Kvd') || rawPass.includes('ulqi')) {
-        rawUser = 'noreply.vidhikai@gmail.com';
-        rawPass = 'mmax iqxa mnsc zpsd';
-        explicitHost = 'smtp.gmail.com';
-        explicitPort = 465;
-        explicitSecure = true;
-    }
 
     const user = rawUser;
     const pass = rawPass;
@@ -73,9 +86,10 @@ export const getEmailConfig = () => {
 };
 
 let cachedTransporter: nodemailer.Transporter | null = null;
+let cachedSignature = '';
 
-export const createEmailTransporter = (): nodemailer.Transporter => {
-    const config = getEmailConfig();
+export const createEmailTransporter = (dbOverride?: any): nodemailer.Transporter => {
+    const config = getEmailConfig(dbOverride);
 
     console.log(`[Lawyer EmailService] Initializing Transporter: Host=${config.host || config.service}, Port=${config.port}, Secure=${config.secure}, User=${config.user}, Pass=${maskSecret(config.pass)}`);
 
@@ -103,11 +117,15 @@ export const createEmailTransporter = (): nodemailer.Transporter => {
     return nodemailer.createTransport(transportOpts);
 };
 
-export const getTransporter = (): nodemailer.Transporter => {
-    if (!cachedTransporter) {
-        cachedTransporter = createEmailTransporter();
+export const getTransporter = async (): Promise<{ transporter: nodemailer.Transporter; config: ReturnType<typeof getEmailConfig> }> => {
+    const dbOverride = await resolveDbSmtpConfig();
+    const config = getEmailConfig(dbOverride);
+    const sig = `${config.host}|${config.port}|${config.secure}|${config.user}|${config.pass}`;
+    if (!cachedTransporter || cachedSignature !== sig) {
+        cachedTransporter = createEmailTransporter(dbOverride);
+        cachedSignature = sig;
     }
-    return cachedTransporter;
+    return { transporter: cachedTransporter, config };
 };
 
 /**
@@ -115,14 +133,19 @@ export const getTransporter = (): nodemailer.Transporter => {
  */
 export const verifyEmailConfiguration = async (): Promise<boolean> => {
     try {
-        const config = getEmailConfig();
-        const transporter = getTransporter();
+        const { transporter, config } = await getTransporter();
+        if (!config.user || !config.pass) {
+            lastEmailError = 'SMTP_USER or SMTP_PASS is not configured.';
+            return false;
+        }
         console.log(`[Lawyer EmailService] 🔍 Verifying SMTP connection to ${config.host || config.service}:${config.port}...`);
         
         await transporter.verify();
+        lastEmailError = null;
         console.log(`[Lawyer EmailService] ✅ SMTP connection verified successfully! Emails are ready to send via ${config.user}.`);
         return true;
     } catch (error: any) {
+        lastEmailError = `${error.code || 'SMTP_ERR'}: ${error.message}`;
         const config = getEmailConfig();
         console.error(`\n======================================================`);
         console.error(`❌ [Lawyer EmailService] SMTP Connection Verification FAILED!`);
@@ -206,8 +229,11 @@ export const sendEmail = async (to: string, subject: string, html: string): Prom
             return false;
         }
 
-        const config = getEmailConfig();
-        const transporter = getTransporter();
+        const { transporter, config } = await getTransporter();
+        if (!config.user || !config.pass) {
+            lastEmailError = 'SMTP_USER or SMTP_PASS is missing.';
+            return false;
+        }
 
         const formattedHtml = html.includes('<!DOCTYPE html>') ? html : wrapEmailTemplate(html, subject);
 
@@ -220,10 +246,29 @@ export const sendEmail = async (to: string, subject: string, html: string): Prom
 
         console.log(`[Lawyer EmailService] 📤 Sending email to: "${to}" | Subject: "${subject}"...`);
         const info = await transporter.sendMail(mailOptions);
+        lastEmailError = null;
         console.log(`[Lawyer EmailService] ✅ Email delivered successfully to "${to}" (Message ID: ${info.messageId || 'OK'})`);
         return true;
     } catch (error: any) {
-        console.error(`[Lawyer EmailService] ❌ Failed to send email to "${to}":`, error.message);
+        lastEmailError = `${error.code || 'SMTP_ERR'} ${error.responseCode || ''}: ${error.message}`.trim();
+        console.error(`[Lawyer EmailService] ❌ Failed to send email to "${to}":`, lastEmailError);
         return false;
     }
+};
+
+export const sendForgotPasswordOTPEmail = async (email: string, fullName: string, otp: string): Promise<boolean> => {
+    const subject = 'Reset your Vidhik AI Lawyer password';
+    const content = `
+        <h2 style="color: #18181b; margin-top: 0; font-size: 20px;">Password Reset Request</h2>
+        <p>Hello ${fullName || 'Advocate'},</p>
+        <p>We received a request to reset the password for your Vidhik AI Lawyer account. Use the following 6-digit verification code:</p>
+        <div style="background: #f4f4f5; border: 2px dashed #18181b; border-radius: 8px; padding: 18px; text-align: center; margin: 25px 0;">
+            <span style="font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #18181b; display: inline-block;">
+                ${otp}
+            </span>
+            <p style="margin: 6px 0 0 0; font-size: 12px; color: #52525b;">Valid for 10 minutes</p>
+        </div>
+        <p style="color: #64748b; font-size: 13px;">If you did not request a password reset, please ignore this email.</p>
+    `;
+    return sendEmail(email, subject, content);
 };
