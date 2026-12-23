@@ -82,7 +82,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 
         const sent = await sendEmail(email, emailSubject, emailHtml);
         if (!sent) {
-            res.status(502).json({
+            res.status(500).json({
                 message: `Unable to send verification email (${getLastEmailError() || 'SMTP error'}). Please check SMTP settings.`
             });
             return;
@@ -287,7 +287,7 @@ export const forgotPassword = async (req: Request, res: Response): Promise<void>
 
         const sent = await sendForgotPasswordOTPEmail(email, user.fullName || 'Advocate', otp);
         if (!sent) {
-            res.status(502).json({
+            res.status(500).json({
                 message: `Failed to send reset email (${getLastEmailError() || 'SMTP error'}).`
             });
             return;
