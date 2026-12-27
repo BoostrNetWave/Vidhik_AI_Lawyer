@@ -24,10 +24,14 @@ export interface IUser extends Document {
         panCard?: string;
         degreeCert?: string;
     };
-    verificationStatus?: 'unsubmitted' | 'pending_review' | 'verified' | 'rejected';
+    verificationStatus?: 'unsubmitted' | 'pending_review' | 'verified' | 'rejected' | 'DRAFT' | 'PENDING_REVIEW' | 'UNDER_REVIEW' | 'CORRECTION_REQUIRED' | 'RESUBMITTED' | 'APPROVED' | 'REJECTED';
     verificationNotes?: string;
     verifiedAt?: Date;
     termsAccepted?: boolean;
+    privacyAccepted?: boolean;
+    phone?: string;
+    mobileVerified?: boolean;
+    applicationId?: string;
     resetPasswordOTP?: string;
     resetPasswordExpires?: Date;
     // New Lawyer Specific Fields
@@ -100,12 +104,16 @@ const userSchema: Schema = new Schema({
     },
     verificationStatus: {
         type: String,
-        enum: ['unsubmitted', 'pending_review', 'verified', 'rejected'],
-        default: 'unsubmitted'
+        enum: ['unsubmitted', 'pending_review', 'verified', 'rejected', 'DRAFT', 'PENDING_REVIEW', 'UNDER_REVIEW', 'CORRECTION_REQUIRED', 'RESUBMITTED', 'APPROVED', 'REJECTED'],
+        default: 'DRAFT'
     },
     verificationNotes: { type: String, default: "" },
     verifiedAt: { type: Date, default: null },
     termsAccepted: { type: Boolean, default: false },
+    privacyAccepted: { type: Boolean, default: false },
+    phone: { type: String, default: "" },
+    mobileVerified: { type: Boolean, default: false },
+    applicationId: { type: String, default: "" },
     // Lawyer Specific Details
     practiceAreas: { type: [String], default: [] },
     languages: { type: [String], default: [] },

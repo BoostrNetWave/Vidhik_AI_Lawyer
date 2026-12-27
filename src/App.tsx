@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Outlet, useLocation, useNavigate, Navigate } from "react-router-dom";
 import Sidebar from "./Components/Sidebar";
 import NotificationBell from "./Components/NotificationBell";
 import { Menu, X, User, LogOut, Bell, Settings } from "lucide-react";
@@ -41,9 +41,20 @@ function AppShell() {
   };
 
   // Don't show header on login/signup/verify-otp pages
-  const isAuthPage = location.pathname === '/login' || location.pathname === '/signup' || location.pathname === '/verify-otp';
+  const isAuthPage = location.pathname === '/login' || location.pathname === '/signup' || location.pathname === '/verify-otp' || location.pathname === '/forgot-password';
+  const isVerificationPage = location.pathname === '/verification';
 
   if (isAuthPage) {
+    return <Outlet />;
+  }
+
+  // Strictly block active lawyer dashboard & services until approved by Admin
+  const isLawyerApproved = Boolean(user?.isApproved || user?.verificationStatus === 'APPROVED' || user?.verificationStatus === 'verified');
+  if (user && user.role === 'lawyer' && !isLawyerApproved && !isVerificationPage) {
+    return <Navigate to="/verification" replace />;
+  }
+
+  if (isVerificationPage) {
     return <Outlet />;
   }
 

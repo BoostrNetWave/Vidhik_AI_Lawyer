@@ -25,6 +25,7 @@ import caseRoutes from './routes/caseRoutes.js';
 import consultationRoutes from './routes/consultationRoutes.js';
 import websiteContentRoutes from './routes/websiteContentRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
+import verificationRoutes from './routes/verificationRoutes.js';
 import { verifyEmailConfiguration } from './utils/emailService.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -201,6 +202,7 @@ registerRoute('/cases', caseRoutes);
 registerRoute('/consultations', consultationRoutes);
 registerRoute('/website-content', websiteContentRoutes);
 registerRoute('/notifications', notificationRoutes);
+registerRoute('/verification', verificationRoutes);
 
 // Shared Feature Access Control (reads central SystemConfig collection)
 app.get(['/api/features', '/features', '/lawyer/api/features'], async (_req: Request, res: Response) => {

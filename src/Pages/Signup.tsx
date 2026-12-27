@@ -11,9 +11,12 @@ import api from '../lib/api';
 const Signup: React.FC = () => {
     const [fullName, setFullName] = useState('');
     const [email, setEmail] = useState('');
+    const [phone, setPhone] = useState('');
     const [password, setPassword] = useState('');
+    const [confirmPassword, setConfirmPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [agreeTerms, setAgreeTerms] = useState(false);
+    const [agreePrivacy, setAgreePrivacy] = useState(false);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
     const [success, setSuccess] = useState(false);
@@ -37,16 +40,28 @@ const Signup: React.FC = () => {
             setError('Please enter a valid email address');
             return false;
         }
+        if (!phone.trim() || phone.replace(/\D/g, '').length < 10) {
+            setError('Please enter a valid 10-digit mobile number');
+            return false;
+        }
         if (!password.trim()) {
             setError('Password is required');
             return false;
         }
-        if (password.length < 6) {
-            setError('Password must be at least 6 characters');
+        if (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+            setError('Password must be at least 8 characters and include both letters and numbers');
+            return false;
+        }
+        if (password !== confirmPassword) {
+            setError('Passwords do not match');
             return false;
         }
         if (!agreeTerms) {
-            setError('You must accept the terms of service to register');
+            setError('You must accept the Terms & Conditions to register');
+            return false;
+        }
+        if (!agreePrivacy) {
+            setError('You must accept the Privacy Policy to register');
             return false;
         }
         return true;
@@ -67,8 +82,11 @@ const Signup: React.FC = () => {
             const response = await api.post('/auth/register', { 
                 email: email.trim(), 
                 fullName: fullName.trim(), 
+                phone: phone.trim(),
                 password: password.trim(),
-                termsAccepted: agreeTerms
+                confirmPassword: confirmPassword.trim(),
+                termsAccepted: agreeTerms,
+                privacyAccepted: agreePrivacy
             });
             
             if (response.data) {
@@ -220,6 +238,19 @@ const Signup: React.FC = () => {
                             </div>
 
                             <div className="space-y-1.5">
+                                <Label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Mobile Number</Label>
+                                <Input
+                                    type="tel"
+                                    value={phone}
+                                    onChange={(e) => setPhone(e.target.value)}
+                                    placeholder="+91 98765 43210"
+                                    autoComplete="tel"
+                                    className="h-11 bg-zinc-50 border-zinc-200 focus:border-zinc-900 rounded-lg"
+                                    required
+                                />
+                            </div>
+
+                            <div className="space-y-1.5">
                                 <Label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Password</Label>
                                 <div className="relative">
                                     <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-slate-400" />
@@ -227,7 +258,7 @@ const Signup: React.FC = () => {
                                         type={showPassword ? "text" : "password"}
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
-                                        placeholder="••••••••"
+                                        placeholder="Min 8 chars (letters & numbers)"
                                         autoComplete="new-password"
                                         className="pl-10 pr-10 h-11 bg-zinc-50 border-zinc-200 focus:border-zinc-900 focus:ring-zinc-900/10 focus-visible:ring-zinc-900/10 focus-visible:border-zinc-900 transition-all rounded-lg"
                                         required
@@ -247,24 +278,55 @@ const Signup: React.FC = () => {
                                 </div>
                             </div>
 
-                            <div className="flex items-start space-x-2 pt-1">
-                                <input 
-                                    type="checkbox" 
-                                    id="terms" 
-                                    checked={agreeTerms}
-                                    onChange={(e) => setAgreeTerms(e.target.checked)}
-                                    className="mt-1 rounded border-slate-300 text-zinc-900 focus:ring-zinc-900 cursor-pointer"
-                                />
-                                <Label htmlFor="terms" className="text-xs font-medium text-slate-500 leading-snug cursor-pointer select-none">
-                                    I agree to the{" "}
-                                    <a href="https://vidhikai.com/terms-and-conditions" target="_blank" rel="noopener noreferrer" className="font-semibold text-zinc-900 hover:underline">
-                                        Terms & Conditions
-                                    </a>{" "}
-                                    and{" "}
-                                    <a href="https://vidhikai.com/privacy-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-zinc-900 hover:underline">
-                                        Privacy Policy
-                                    </a>, and verify that I hold an active Bar Council enrollment.
-                                </Label>
+                            <div className="space-y-1.5">
+                                <Label className="text-xs font-semibold uppercase tracking-wider text-slate-500">Confirm Password</Label>
+                                <div className="relative">
+                                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-slate-400" />
+                                    <Input
+                                        type={showPassword ? "text" : "password"}
+                                        value={confirmPassword}
+                                        onChange={(e) => setConfirmPassword(e.target.value)}
+                                        placeholder="Re-enter password"
+                                        autoComplete="new-password"
+                                        className="pl-10 h-11 bg-zinc-50 border-zinc-200 focus:border-zinc-900 rounded-lg"
+                                        required
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="space-y-2 pt-1">
+                                <div className="flex items-start space-x-2">
+                                    <input 
+                                        type="checkbox" 
+                                        id="terms" 
+                                        checked={agreeTerms}
+                                        onChange={(e) => setAgreeTerms(e.target.checked)}
+                                        className="mt-1 rounded border-slate-300 text-zinc-900 focus:ring-zinc-900 cursor-pointer"
+                                    />
+                                    <Label htmlFor="terms" className="text-xs font-medium text-slate-500 leading-snug cursor-pointer select-none">
+                                        I accept the{" "}
+                                        <a href="https://vidhikai.com/terms-and-conditions" target="_blank" rel="noopener noreferrer" className="font-semibold text-zinc-900 hover:underline">
+                                            Terms & Conditions
+                                        </a>{" "}
+                                        and confirm my Bar Council enrollment.
+                                    </Label>
+                                </div>
+                                <div className="flex items-start space-x-2">
+                                    <input 
+                                        type="checkbox" 
+                                        id="privacy" 
+                                        checked={agreePrivacy}
+                                        onChange={(e) => setAgreePrivacy(e.target.checked)}
+                                        className="mt-1 rounded border-slate-300 text-zinc-900 focus:ring-zinc-900 cursor-pointer"
+                                    />
+                                    <Label htmlFor="privacy" className="text-xs font-medium text-slate-500 leading-snug cursor-pointer select-none">
+                                        I accept the{" "}
+                                        <a href="https://vidhikai.com/privacy-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-zinc-900 hover:underline">
+                                            Privacy Policy
+                                        </a>{" "}
+                                        for identity & KYC document verification.
+                                    </Label>
+                                </div>
                             </div>
 
                             <Button 

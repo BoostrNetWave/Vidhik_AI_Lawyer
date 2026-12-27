@@ -14,24 +14,50 @@ const FINAL_SECRET = JWT_SECRET || 'dev_secret_only';
 
 export const register = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { email: rawEmail, password, fullName, userId, termsAccepted } = req.body;
+        const { email: rawEmail, password, confirmPassword, fullName, phone: rawPhone, userId, termsAccepted, privacyAccepted } = req.body;
         const email = (rawEmail || '').trim().toLowerCase();
+        const phone = (rawPhone || '').trim();
         console.log(`[LAWYER REGISTER] Attempt for email: ${email}`);
 
         if (!fullName || !email || !password) {
             res.status(400).json({ message: 'Full name, email, and password are required' });
             return;
         }
+        if (confirmPassword !== undefined && password !== confirmPassword) {
+            res.status(400).json({ message: 'Passwords do not match' });
+            return;
+        }
+        if (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+            res.status(400).json({ message: 'Password must be at least 8 characters and include both letters and numbers' });
+            return;
+        }
         if (termsAccepted === false) {
             res.status(400).json({ message: 'You must accept the Terms and Conditions to register' });
             return;
         }
-
-        // Check if user already exists
-        const existingUser = await User.findOne({ email });
-        if (existingUser && existingUser.isVerified) {
-            res.status(400).json({ message: 'An account with this email already exists' });
+        if (privacyAccepted === false) {
+            res.status(400).json({ message: 'You must accept the Privacy Policy to register' });
             return;
+        }
+
+        // Check if user already exists by email or phone
+        const existingUser = await User.findOne({ email });
+        if (existingUser) {
+            if (existingUser.verificationStatus === 'REJECTED' || existingUser.verificationStatus === 'rejected') {
+                res.status(403).json({ message: 'This account application was permanently rejected. Please contact support@vidhikai.com.' });
+                return;
+            }
+            if (existingUser.isVerified) {
+                res.status(400).json({ message: 'An account with this email already exists' });
+                return;
+            }
+        }
+        if (phone) {
+            const existingPhoneUser = await User.findOne({ phone, email: { $ne: email } });
+            if (existingPhoneUser) {
+                res.status(400).json({ message: 'An account with this mobile number already exists' });
+                return;
+            }
         }
 
         // Hash password
@@ -44,21 +70,27 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 
         if (existingUser && !existingUser.isVerified) {
             existingUser.fullName = fullName.trim();
+            existingUser.phone = phone || existingUser.phone;
             existingUser.password = hashedPassword;
             existingUser.verificationOTP = otp;
             existingUser.otpExpires = otpExpires;
             existingUser.termsAccepted = true;
+            existingUser.privacyAccepted = true;
+            existingUser.verificationStatus = 'DRAFT';
             await existingUser.save();
         } else {
             const newUser = new User({
                 userId: userId || `user_${Date.now()}`,
                 email,
+                phone,
                 password: hashedPassword,
                 fullName: fullName.trim(),
                 role: 'lawyer',
                 isVerified: false,
                 isApproved: false,
+                verificationStatus: 'DRAFT',
                 termsAccepted: true,
+                privacyAccepted: true,
                 verificationOTP: otp,
                 otpExpires
             });
@@ -146,6 +178,10 @@ export const verifyOTP = async (req: Request, res: Response): Promise<void> => {
                 email: user.email,
                 fullName: user.fullName,
                 role: user.role,
+                phone: user.phone || '',
+                isApproved: Boolean(user.isApproved),
+                verificationStatus: user.verificationStatus || (user.isApproved ? 'APPROVED' : 'DRAFT'),
+                applicationId: user.applicationId || '',
                 subscription: user.subscription
             }
         });
@@ -257,6 +293,10 @@ export const login = async (req: Request, res: Response): Promise<void> => {
                 email: user.email,
                 fullName: user.fullName,
                 role: user.role,
+                phone: user.phone || '',
+                isApproved: Boolean(user.isApproved),
+                verificationStatus: user.verificationStatus || (user.isApproved ? 'APPROVED' : 'DRAFT'),
+                applicationId: user.applicationId || '',
                 subscription: user.subscription
             }
         });

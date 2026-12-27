@@ -56,8 +56,8 @@ const VerifyOTP: React.FC = () => {
             // Login user
             login(token, user);
             
-            // Redirect to dashboard
-            navigate('/', { replace: true });
+            // Redirect to onboarding verification
+            navigate('/verification', { replace: true });
         } catch (err: any) {
             console.error('OTP verification error:', err);
             setError(err.response?.data?.message || 'Verification failed. Please check the code and try again.');

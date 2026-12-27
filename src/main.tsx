@@ -28,6 +28,7 @@ import SubscriptionPage from "./Pages/SubscriptionPage";
 import ConsultationsPage from "./Pages/ConsultationsPage";
 import ConsultationRoom from "./Pages/ConsultationRoom";
 import WebsiteContentPage from "./Pages/WebsiteContentPage";
+import VerificationOnboardingPage from "./Pages/VerificationOnboardingPage";
 import DocumentViewPage from "./Pages/DocumentViewPage";
 import { AuthProvider } from "./context/AuthContext";
 import { LawyerFeatureGuard } from "./context/FeatureAccessContext";
@@ -86,6 +87,7 @@ const router = createBrowserRouter([
       { path: "consultations/:id/consultation", element: <LawyerFeatureGuard featureKey="live_consultations"><ConsultationRoom /></LawyerFeatureGuard> },
       { path: "consultation-room/:id", element: <LawyerFeatureGuard featureKey="live_consultations"><ConsultationRoom /></LawyerFeatureGuard> },
       { path: "website-content", element: <LawyerFeatureGuard featureKey="website_content"><WebsiteContentPage /></LawyerFeatureGuard> },
+      { path: "verification", element: <VerificationOnboardingPage /> },
       { path: "uploads/:filename", element: <DocumentViewPage /> },
       { path: "uploads/*", element: <DocumentViewPage /> },
       { path: "*", element: <Navigate to="/" replace /> },

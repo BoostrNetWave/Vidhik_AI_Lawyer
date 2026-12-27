@@ -7,6 +7,10 @@ interface User {
     email: string;
     fullName: string;
     role: string;
+    phone?: string;
+    isApproved?: boolean;
+    verificationStatus?: string;
+    applicationId?: string;
     subscription?: string;
 }
 

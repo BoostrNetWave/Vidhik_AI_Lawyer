@@ -32,6 +32,10 @@ router.get('/me', protect, async (req: any, res) => {
                 email: user.email,
                 fullName: user.fullName,
                 role: user.role,
+                phone: user.phone || '',
+                isApproved: Boolean(user.isApproved),
+                verificationStatus: user.verificationStatus || (user.isApproved ? 'APPROVED' : 'DRAFT'),
+                applicationId: user.applicationId || '',
                 subscription: user.subscription || 'Free'
             }
         });
