@@ -27,6 +27,7 @@ import websiteContentRoutes from './routes/websiteContentRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import verificationRoutes from './routes/verificationRoutes.js';
 import { verifyEmailConfiguration } from './utils/emailService.js';
+import { DEFAULT_PORTAL_POLICIES } from './utils/defaultPortalPolicies.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -203,6 +204,33 @@ registerRoute('/consultations', consultationRoutes);
 registerRoute('/website-content', websiteContentRoutes);
 registerRoute('/notifications', notificationRoutes);
 registerRoute('/verification', verificationRoutes);
+
+// Public Lawyer Portal Policy endpoint (reads admin-managed SystemConfig)
+app.get(['/api/policy/:slug', '/policy/:slug'], async (req: Request, res: Response) => {
+    try {
+        const slug = String(req.params.slug || '').toLowerCase().trim();
+        const fallback = DEFAULT_PORTAL_POLICIES[slug];
+        if (!fallback) {
+            return res.status(404).json({ message: 'Policy not found' });
+        }
+        const configKey = `PAGE_CONTENT_${slug.toUpperCase().replace(/-/g, '_')}`;
+        const db = mongoose.connection.db;
+        const doc = db ? await db.collection('systemconfigs').findOne({ key: configKey }) : null;
+        if (doc?.value && typeof doc.value === 'object') {
+            return res.json({
+                success: true,
+                policy: {
+                    ...fallback,
+                    ...doc.value,
+                    contentHtml: doc.value.contentHtml || fallback.contentHtml
+                }
+            });
+        }
+        return res.json({ success: true, policy: fallback });
+    } catch (error: any) {
+        return res.status(500).json({ message: error.message });
+    }
+});
 
 // Shared Feature Access Control (reads central SystemConfig collection)
 app.get(['/api/features', '/features', '/lawyer/api/features'], async (_req: Request, res: Response) => {

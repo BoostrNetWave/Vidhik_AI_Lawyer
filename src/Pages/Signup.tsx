@@ -305,9 +305,9 @@ const Signup: React.FC = () => {
                                     />
                                     <Label htmlFor="terms" className="text-xs font-medium text-slate-500 leading-snug cursor-pointer select-none">
                                         I accept the{" "}
-                                        <a href="https://vidhikai.com/terms-and-conditions" target="_blank" rel="noopener noreferrer" className="font-semibold text-zinc-900 hover:underline">
+                                        <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-zinc-900 hover:underline">
                                             Terms & Conditions
-                                        </a>{" "}
+                                        </Link>{" "}
                                         and confirm my Bar Council enrollment.
                                     </Label>
                                 </div>
@@ -321,9 +321,9 @@ const Signup: React.FC = () => {
                                     />
                                     <Label htmlFor="privacy" className="text-xs font-medium text-slate-500 leading-snug cursor-pointer select-none">
                                         I accept the{" "}
-                                        <a href="https://vidhikai.com/privacy-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-zinc-900 hover:underline">
+                                        <Link to="/privacy-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-zinc-900 hover:underline">
                                             Privacy Policy
-                                        </a>{" "}
+                                        </Link>{" "}
                                         for identity & KYC document verification.
                                     </Label>
                                 </div>

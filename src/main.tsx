@@ -22,6 +22,7 @@ import Login from "./Pages/Login";
 import Signup from "./Pages/Signup";
 import VerifyOTP from "./Pages/VerifyOTP";
 import ForgotPassword from "./Pages/ForgotPassword";
+import PolicyPage from "./Pages/PolicyPage";
 import CasesPage from "./Pages/CasesPage";
 import ConsultationMeeting from "./Pages/ConsultationMeeting";
 import SubscriptionPage from "./Pages/SubscriptionPage";
@@ -50,6 +51,22 @@ const router = createBrowserRouter([
   {
     path: "/forgot-password",
     element: <ForgotPassword />,
+  },
+  {
+    path: "/privacy-policy",
+    element: <PolicyPage type="privacy" />,
+  },
+  {
+    path: "/privacy",
+    element: <PolicyPage type="privacy" />,
+  },
+  {
+    path: "/terms",
+    element: <PolicyPage type="terms" />,
+  },
+  {
+    path: "/terms-and-conditions",
+    element: <PolicyPage type="terms" />,
   },
   {
     path: "/uploads/:filename",
